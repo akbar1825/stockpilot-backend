@@ -1,0 +1,75 @@
+<?php
+declare(strict_types=1);
+
+use App\Controllers\AuthController;
+use App\Controllers\ApprovalController;
+use App\Controllers\CashSessionController;
+use App\Controllers\CatalogController;
+use App\Controllers\HealthController;
+use App\Controllers\PurchaseController;
+use App\Controllers\ExpenseController;
+use App\Controllers\ReportController;
+use App\Controllers\AgentController;
+use App\Controllers\SaleController;
+use App\Controllers\UserController;
+use App\Core\Router;
+use App\Middleware\AuthMiddleware;
+use App\Middleware\RoleMiddleware;
+
+return static function (Router $router): void {
+    $auth = [[AuthMiddleware::class, 'handle']];
+    $owner = [[AuthMiddleware::class, 'handle'], RoleMiddleware::only('owner')];
+    $cashier = [[AuthMiddleware::class, 'handle'], RoleMiddleware::only('owner', 'cashier')];
+
+    $router->get('/health', [HealthController::class, 'index']);
+    $router->post('/auth/register', [AuthController::class, 'register']);
+    $router->post('/auth/login', [AuthController::class, 'login']);
+    $router->get('/auth/profile', [AuthController::class, 'profile'], $auth);
+    $router->get('/users', [UserController::class, 'index'], $owner);
+    $router->post('/users', [UserController::class, 'store'], $owner);
+    $router->patch('/users/{id}', [UserController::class, 'setActive'], $owner);
+
+    $router->get('/categories', [CatalogController::class, 'categories'], $owner);
+    $router->post('/categories', [CatalogController::class, 'createCategory'], $owner);
+    $router->patch('/categories/{id}', [CatalogController::class, 'updateCategory'], $owner);
+    $router->delete('/categories/{id}', [CatalogController::class, 'deleteCategory'], $owner);
+    $router->get('/menus', [CatalogController::class, 'menus'], $owner);
+    $router->post('/menus', [CatalogController::class, 'createMenu'], $owner);
+    $router->patch('/menus/{id}', [CatalogController::class, 'updateMenu'], $owner);
+    $router->get('/menus/{id_menu}/variants', [CatalogController::class, 'variants'], $owner);
+    $router->post('/menus/{id_menu}/variants', [CatalogController::class, 'createVariant'], $owner);
+    $router->patch('/variants/{id}', [CatalogController::class, 'updateVariant'], $owner);
+    $router->get('/ingredients', [CatalogController::class, 'ingredients'], $owner);
+    $router->post('/ingredients', [CatalogController::class, 'createIngredient'], $owner);
+    $router->patch('/ingredients/{id}', [CatalogController::class, 'updateIngredient'], $owner);
+    $router->post('/ingredients/{id}/adjustments', [CatalogController::class, 'adjustStock'], $owner);
+    $router->get('/recipes/{id_variant}', [CatalogController::class, 'recipe'], $owner);
+    $router->put('/recipes/{id_variant}', [CatalogController::class, 'saveRecipe'], $owner);
+    $router->post('/sales', [SaleController::class, 'createManual'], $cashier);
+    $router->get('/sales', [SaleController::class, 'index'], $cashier);
+    $router->get('/sales/{id}', [SaleController::class, 'show'], $cashier);
+    $router->get('/suppliers', [PurchaseController::class, 'suppliers'], $cashier);
+    $router->post('/suppliers', [PurchaseController::class, 'createSupplier'], $owner);
+    $router->get('/purchases', [PurchaseController::class, 'index'], $cashier);
+    $router->post('/purchases/drafts', [PurchaseController::class, 'createDraft'], $cashier);
+    $router->post('/purchases/{id}/receive', [PurchaseController::class, 'receive'], $owner);
+    $router->get('/expense-categories', [ExpenseController::class, 'categories'], $owner);
+    $router->post('/expense-categories', [ExpenseController::class, 'createCategory'], $owner);
+    $router->get('/expenses', [ExpenseController::class, 'index'], $owner);
+    $router->post('/expenses', [ExpenseController::class, 'create'], $owner);
+    $router->get('/reports/summary', [ReportController::class, 'summary'], $owner);
+    $router->get('/reports/sales', [ReportController::class, 'sales'], $owner);
+    $router->get('/reports/stock', [ReportController::class, 'stock'], $owner);
+    $router->post('/agent/runs', [AgentController::class, 'start'], $cashier);
+    $router->get('/agent/runs/{id}', [AgentController::class, 'show'], $cashier);
+    $router->post('/agent/runs/{id}/logs', [AgentController::class, 'logTool'], $cashier);
+    $router->post('/agent/runs/{id}/complete', [AgentController::class, 'complete'], $cashier);
+    $router->get('/agent/tools/stock-summary', [AgentController::class, 'stockSummary'], $cashier);
+    $router->get('/agent/tools/sales-summary', [AgentController::class, 'salesSummary'], $cashier);
+    $router->get('/approvals/pending', [ApprovalController::class, 'pending'], $owner);
+    $router->post('/approvals/{id}/approve', [ApprovalController::class, 'approve'], $owner);
+    $router->post('/approvals/{id}/reject', [ApprovalController::class, 'reject'], $owner);
+    $router->post('/cash/sessions/open', [CashSessionController::class, 'open'], $cashier);
+    $router->get('/cash/sessions/current', [CashSessionController::class, 'current'], $cashier);
+    $router->post('/cash/sessions/request-close', [CashSessionController::class, 'requestClose'], $cashier);
+};
